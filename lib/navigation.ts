@@ -42,6 +42,7 @@ export const dashboardNav: Record<Role, NavItem[]> = {
     { label: 'ANNOUNCEMENTS', href: '/dashboard/school/announcements', icon: Megaphone },
     // { label: 'ANONYMOUS MESSAGES', href: '/dashboard/school/messages', icon: MessageSquare }, // Temporarily disabled
     { label: 'CONTENT', href: '/dashboard/school/content', icon: FileText },
+    { label: 'ANALYTICS', href: '/dashboard/school/analytics', icon: LineChart },
     { label: 'BILLING & SUB', href: '/dashboard/school/billing', icon: CreditCard },
   ],
   lecturer: [
