@@ -310,6 +310,15 @@ const tooltipStyle = {
 };
 
 // ─── Dashboard ───────────────────────────────────────────────────────────────
+const TABS = [
+  { key: 'users', label: 'Users' },
+  { key: 'retention', label: 'Retention' },
+  { key: 'usage', label: 'App usage' },
+  { key: 'materials', label: 'Materials' },
+  { key: 'payments', label: 'Payments' },
+] as const;
+type TabKey = (typeof TABS)[number]['key'];
+
 export function EngagementDashboard({ canChooseSchool }: { canChooseSchool: boolean }) {
   const [data, setData] = useState<Engagement | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -319,6 +328,8 @@ export function EngagementDashboard({ canChooseSchool }: { canChooseSchool: bool
   const [schoolId, setSchoolId] = useState('');
   const [schools, setSchools] = useState<{ id: string; name: string }[]>([]);
   const [groupBy, setGroupBy] = useState<'department' | 'level' | 'faculty'>('department');
+  const [tab, setTab] = useState<TabKey>('users');
+
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -423,7 +434,24 @@ export function EngagementDashboard({ canChooseSchool }: { canChooseSchool: bool
 
       {data && (
         <>
+          <nav className="flex gap-1 overflow-x-auto rounded-2xl border border-[#ebeefd] bg-white p-1.5 shadow-[0_10px_30px_rgba(15,30,90,0.05)]" role="tablist">
+            {TABS.map((t) => (
+              <button
+                key={t.key}
+                role="tab"
+                aria-selected={tab === t.key}
+                onClick={() => setTab(t.key)}
+                className={`flex-1 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+                  tab === t.key ? 'bg-brand-navy text-white' : 'text-text-secondary hover:bg-surface'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </nav>
+
           {/* 1. Registrations and active users */}
+          {tab === 'users' && (
           <Panel
             title="Registrations & active users"
             subtitle="A student is active on a day if they used the app while signed in. Returning = active on 2+ different days in the last 30. Consistent = active in at least 3 of the last 4 weeks."
@@ -523,8 +551,10 @@ export function EngagementDashboard({ canChooseSchool }: { canChooseSchool: bool
               />
             </div>
           </Panel>
+          )}
 
           {/* 2. Retention and inactivity */}
+          {tab === 'retention' && (
           <Panel
             title="Retention & inactive students"
             subtitle="Next-day return: of students active on a day, the share who came back the following day. Next-week return: of students active in a 7-day week, the share who came back the week after."
@@ -619,8 +649,10 @@ export function EngagementDashboard({ canChooseSchool }: { canChooseSchool: bool
               </div>
             </div>
           </Panel>
+          )}
 
           {/* 3. App sections and time spent */}
+          {tab === 'usage' && (
           <Panel
             title="App sections & time spent"
             subtitle={`Only time with the app open on screen counts. Range: ${fmtDay(data.range.from)} – ${fmtDay(data.range.to)}.`}
@@ -677,8 +709,10 @@ export function EngagementDashboard({ canChooseSchool }: { canChooseSchool: bool
               ])}
             />
           </Panel>
+          )}
 
           {/* 4. Materials */}
+          {tab === 'materials' && (
           <Panel
             title="Materials viewed & downloaded"
             subtitle="A view counts only when the document actually loaded on the student's phone. Previews are the free first pages of locked papers. Downloads are opens in the phone's PDF reader or browser."
@@ -739,8 +773,10 @@ export function EngagementDashboard({ canChooseSchool }: { canChooseSchool: bool
               </div>
             </div>
           </Panel>
+          )}
 
           {/* 5. Payments */}
+          {tab === 'payments' && (
           <Panel
             title="Payments & purchases"
             subtitle="Student payments for materials through Paystack. Incomplete = a checkout was started but the payment never went through (abandoned or failed)."
@@ -780,8 +816,8 @@ export function EngagementDashboard({ canChooseSchool }: { canChooseSchool: bool
                   <DataTable
                     compact
                     empty="No payments in this period."
-                    columns={[{ label: 'Type' }, { label: 'Bought', align: 'right' }, { label: 'Revenue', align: 'right' }, { label: 'Incomplete', align: 'right' }]}
-                    rows={data.payments.byType.map((t) => [typeLabel(t.contentType), fmt(t.purchases), naira(t.revenue), fmt(t.incomplete)])}
+                    columns={[{ label: 'Type' }, { label: 'Bought', align: 'right' }, { label: 'Revenue', align: 'right' }]}
+                    rows={data.payments.byType.map((t) => [typeLabel(t.contentType), fmt(t.purchases), naira(t.revenue)])}
                   />
                 </div>
                 <div className="space-y-2">
@@ -849,6 +885,7 @@ export function EngagementDashboard({ canChooseSchool }: { canChooseSchool: bool
               </div>
             </div>
           </Panel>
+          )}
         </>
       )}
 
