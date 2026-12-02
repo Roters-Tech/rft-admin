@@ -36,6 +36,33 @@ interface GroupStat {
   consistent: number;
 }
 
+interface Payments {
+  purchases: number;
+  revenue: number;
+  buyers: number;
+  attempts: number;
+  incomplete: number;
+  incompleteValue: number;
+  completionRate: number | null;
+  allTime: { purchases: number; revenue: number; buyers: number };
+  series: { day: string; revenue: number; purchases: number; incomplete: number }[];
+  byType: { contentType: string; purchases: number; revenue: number; incomplete: number }[];
+  top: {
+    itemId: string;
+    title: string;
+    deleted: boolean;
+    contentType: string | null;
+    courseCode: string | null;
+    price: number;
+    purchases: number;
+    buyers: number;
+    revenue: number;
+    incomplete: number;
+  }[];
+  byDepartment: { department: string; buyers: number; purchases: number; revenue: number }[];
+  recent: { id: string; student: string; title: string; contentType: string | null; amount: number; status: 'success' | 'incomplete'; createdAt: string }[];
+}
+
 interface Engagement {
   today: string;
   generatedAt: string;
@@ -123,11 +150,13 @@ interface Engagement {
       viewers: number;
     }[];
   };
+  payments: Payments;
 }
 
 // ─── Formatting ───────────────────────────────────────────────────────────────
 const nf = new Intl.NumberFormat('en-NG');
 const fmt = (n: number | null | undefined) => (n == null ? '—' : nf.format(n));
+const naira = (n: number | null | undefined) => (n == null ? '—' : `₦${nf.format(n)}`);
 const pct = (n: number | null | undefined) => (n == null ? '—' : `${n}%`);
 const share = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '—');
 
@@ -706,6 +735,116 @@ export function EngagementDashboard({ canChooseSchool }: { canChooseSchool: bool
                   empty={appEventsMsg}
                   columns={[{ label: 'Type' }, { label: 'Views', align: 'right' }, { label: 'Downloads', align: 'right' }]}
                   rows={data.materials.byType.map((t) => [typeLabel(t.contentType), fmt(t.views), fmt(t.downloads)])}
+                />
+              </div>
+            </div>
+          </Panel>
+
+          {/* 5. Payments */}
+          <Panel
+            title="Payments & purchases"
+            subtitle="Student payments for materials through Paystack. Incomplete = a checkout was started but the payment never went through (abandoned or failed)."
+          >
+            <StatGrid>
+              <Stat label="Revenue" value={naira(data.payments.revenue)} hint={`${naira(data.payments.allTime.revenue)} all time`} />
+              <Stat label="Materials bought" value={fmt(data.payments.purchases)} hint={`${fmt(data.payments.buyers)} paying students · ${fmt(data.payments.allTime.purchases)} all time`} />
+              <Stat label="Checkout completion" value={pct(data.payments.completionRate)} hint={`${fmt(data.payments.purchases)} of ${fmt(data.payments.attempts)} checkouts started`} />
+              <Stat label="Incomplete checkouts" value={fmt(data.payments.incomplete)} hint={`${naira(data.payments.incompleteValue)} not collected`} />
+            </StatGrid>
+
+            <div className="grid gap-4 xl:grid-cols-3">
+              <div className="xl:col-span-2">
+                <ChartCard title="Revenue per day" empty={data.payments.series.length === 0 && 'No payments in this period.'}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={data.payments.series} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+                      <CartesianGrid stroke={GRID} vertical={false} />
+                      <XAxis dataKey="day" tickFormatter={fmtDay} tick={AXIS_TICK} axisLine={false} tickLine={false} minTickGap={16} />
+                      <YAxis allowDecimals={false} tickFormatter={(v) => naira(Number(v))} tick={AXIS_TICK} axisLine={false} tickLine={false} />
+                      <Tooltip
+                        {...tooltipStyle}
+                        cursor={{ fill: '#f0f4ff' }}
+                        labelFormatter={(d) => fmtDay(String(d))}
+                        formatter={(_v, _n, item: any) => [
+                          `${naira(item.payload.revenue)} · ${item.payload.purchases} bought · ${item.payload.incomplete} incomplete`,
+                          'Revenue',
+                        ]}
+                      />
+                      <Bar dataKey="revenue" name="Revenue" fill={SERIES_1} radius={[4, 4, 0, 0]} maxBarSize={28} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </ChartCard>
+              </div>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <p className="text-sm font-semibold text-brand-navy">By material type</p>
+                  <DataTable
+                    compact
+                    empty="No payments in this period."
+                    columns={[{ label: 'Type' }, { label: 'Bought', align: 'right' }, { label: 'Revenue', align: 'right' }, { label: 'Incomplete', align: 'right' }]}
+                    rows={data.payments.byType.map((t) => [typeLabel(t.contentType), fmt(t.purchases), naira(t.revenue), fmt(t.incomplete)])}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <p className="text-sm font-semibold text-brand-navy">By department</p>
+                  <DataTable
+                    compact
+                    empty="No purchases in this period."
+                    columns={[{ label: 'Department' }, { label: 'Buyers', align: 'right' }, { label: 'Revenue', align: 'right' }]}
+                    rows={data.payments.byDepartment.map((d) => [d.department, fmt(d.buyers), naira(d.revenue)])}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-sm font-semibold text-brand-navy">Materials bought</p>
+              <DataTable
+                empty="No payments in this period."
+                columns={[
+                  { label: 'Material' },
+                  { label: 'Price', align: 'right' },
+                  { label: 'Bought', align: 'right' },
+                  { label: 'Students', align: 'right' },
+                  { label: 'Revenue', align: 'right' },
+                  { label: 'Incomplete', align: 'right' },
+                ]}
+                rows={data.payments.top.map((m) => [
+                  <div key="m">
+                    <p className={`font-medium ${m.deleted ? 'text-text-muted' : ''}`}>{m.title}</p>
+                    <p className="text-xs text-text-muted">
+                      {[typeLabel(m.contentType), m.courseCode, m.deleted ? 'removed from library' : null].filter(Boolean).join(' · ')}
+                    </p>
+                  </div>,
+                  naira(m.price),
+                  fmt(m.purchases),
+                  fmt(m.buyers),
+                  naira(m.revenue),
+                  fmt(m.incomplete),
+                ])}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-sm font-semibold text-brand-navy">Recent payments</p>
+              <div className="max-h-[420px] overflow-y-auto">
+                <DataTable
+                  empty="No payments in this period."
+                  columns={[{ label: 'Date' }, { label: 'Student' }, { label: 'Material' }, { label: 'Amount', align: 'right' }, { label: 'Status' }]}
+                  rows={data.payments.recent.map((r) => [
+                    fmtDateTime(r.createdAt),
+                    r.student,
+                    r.title,
+                    naira(r.amount),
+                    <span
+                      key="s"
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        r.status === 'success' ? 'bg-status-optimal-bg text-[#15803d]' : 'bg-status-growing-bg text-[#b45309]'
+                      }`}
+                    >
+                      <span className={`h-1.5 w-1.5 rounded-full ${r.status === 'success' ? 'bg-status-optimal' : 'bg-status-growing'}`} />
+                      {r.status === 'success' ? 'Paid' : 'Incomplete'}
+                    </span>,
+                  ])}
                 />
               </div>
             </div>
