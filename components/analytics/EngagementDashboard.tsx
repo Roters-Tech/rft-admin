@@ -1,7 +1,7 @@
 'use client';
 
 import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { Info, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -330,11 +330,9 @@ export function EngagementDashboard({ canChooseSchool }: { canChooseSchool: bool
   }, [data, groupBy]);
 
   const trackedSeries = data?.activeSeries.filter((d) => d.tracked) ?? [];
-  const noActivityYet = !data?.tracking.activitySince;
-  const noAppEventsYet = !data?.tracking.appEventsSince;
   const liveSince = data?.tracking.liveSince ?? null;
   const hasReconstructed = !!(liveSince && data?.tracking.activitySince && data.tracking.activitySince < liveSince);
-  const appEventsMsg = 'No data yet. This comes from the updated mobile app; it appears once students use the new version.';
+  const appEventsMsg = 'No data recorded for this period yet.';
 
   return (
     <div className="space-y-6">
@@ -386,39 +384,6 @@ export function EngagementDashboard({ canChooseSchool }: { canChooseSchool: bool
             <span className="text-xs text-text-muted">Updated {fmtDateTime(data.generatedAt)}</span>
           )}
         </div>
-
-        {data && (noActivityYet || noAppEventsYet || hasReconstructed) && (
-          <div className="mt-5 flex gap-3 rounded-2xl border border-[#fde7b0] bg-brand-gold-light px-4 py-3 text-sm leading-6 text-brand-navy">
-            <Info className="mt-1 h-4 w-4 shrink-0" />
-            <div>
-              {noActivityYet ? (
-                <p>
-                  <strong>Activity tracking has not recorded anything yet.</strong> Active users, retention and inactivity
-                  start counting from the first student request after this backend version is deployed. Earlier app usage
-                  was never recorded, so it cannot be shown.
-                </p>
-              ) : hasReconstructed ? (
-                <p>
-                  Live activity tracking started on <strong>{fmtDay(liveSince!)}</strong>. Days before that are{' '}
-                  <strong>reconstructed</strong> from actions saved in the database (sign-ups, OTP verifications,
-                  payments, unlocks, likes, comments and notification reads). Students who only browsed back then left no
-                  record, so figures before {fmtDay(liveSince!)} are minimums.
-                </p>
-              ) : (
-                <p>
-                  Active-user tracking started on <strong>{fmtDay(data.tracking.activitySince!)}</strong>. Days before
-                  that show no activity because none was recorded.
-                </p>
-              )}
-              {noAppEventsYet && (
-                <p className="mt-1">
-                  Section usage, time in app and material views/downloads need the <strong>updated mobile app</strong>{' '}
-                  and will appear once students start using it.
-                </p>
-              )}
-            </div>
-          </div>
-        )}
 
         {error && (
           <div className="mt-5 rounded-2xl border border-status-critical-bg bg-status-critical-bg px-4 py-3 text-sm text-status-critical">
