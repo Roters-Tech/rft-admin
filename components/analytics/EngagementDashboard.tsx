@@ -8,6 +8,7 @@ import {
   CartesianGrid,
   Legend,
   Line,
+  ReferenceLine,
   LineChart,
   ResponsiveContainer,
   Tooltip,
@@ -39,7 +40,7 @@ interface Engagement {
   today: string;
   generatedAt: string;
   range: { days: number; from: string; to: string };
-  tracking: { activitySince: string | null; appEventsSince: string | null };
+  tracking: { activitySince: string | null; liveSince: string | null; appEventsSince: string | null };
   overview: {
     totalStudents: number;
     newStudentsLast7: number;
@@ -53,7 +54,7 @@ interface Engagement {
     inactive: number;
     neverActive: number;
   };
-  activeSeries: { day: string; dau: number; wau: number; newSignups: number; tracked: boolean }[];
+  activeSeries: { day: string; dau: number; wau: number; newSignups: number; tracked: boolean; reconstructed: boolean }[];
   registrations: { byDepartment: GroupStat[]; byLevel: GroupStat[]; byFaculty: GroupStat[] };
   frequency: { label: string; students: number }[];
   retention: {
@@ -331,6 +332,8 @@ export function EngagementDashboard({ canChooseSchool }: { canChooseSchool: bool
   const trackedSeries = data?.activeSeries.filter((d) => d.tracked) ?? [];
   const noActivityYet = !data?.tracking.activitySince;
   const noAppEventsYet = !data?.tracking.appEventsSince;
+  const liveSince = data?.tracking.liveSince ?? null;
+  const hasReconstructed = !!(liveSince && data?.tracking.activitySince && data.tracking.activitySince < liveSince);
   const appEventsMsg = 'No data yet. This comes from the updated mobile app; it appears once students use the new version.';
 
   return (
@@ -384,7 +387,7 @@ export function EngagementDashboard({ canChooseSchool }: { canChooseSchool: bool
           )}
         </div>
 
-        {data && (noActivityYet || noAppEventsYet) && (
+        {data && (noActivityYet || noAppEventsYet || hasReconstructed) && (
           <div className="mt-5 flex gap-3 rounded-2xl border border-[#fde7b0] bg-brand-gold-light px-4 py-3 text-sm leading-6 text-brand-navy">
             <Info className="mt-1 h-4 w-4 shrink-0" />
             <div>
@@ -393,6 +396,13 @@ export function EngagementDashboard({ canChooseSchool }: { canChooseSchool: bool
                   <strong>Activity tracking has not recorded anything yet.</strong> Active users, retention and inactivity
                   start counting from the first student request after this backend version is deployed. Earlier app usage
                   was never recorded, so it cannot be shown.
+                </p>
+              ) : hasReconstructed ? (
+                <p>
+                  Live activity tracking started on <strong>{fmtDay(liveSince!)}</strong>. Days before that are{' '}
+                  <strong>reconstructed</strong> from actions saved in the database (sign-ups, OTP verifications,
+                  payments, unlocks, likes, comments and notification reads). Students who only browsed back then left no
+                  record, so figures before {fmtDay(liveSince!)} are minimums.
                 </p>
               ) : (
                 <p>
@@ -446,8 +456,21 @@ export function EngagementDashboard({ canChooseSchool }: { canChooseSchool: bool
                     <CartesianGrid stroke={GRID} vertical={false} />
                     <XAxis dataKey="day" tickFormatter={fmtDay} tick={AXIS_TICK} axisLine={false} tickLine={false} minTickGap={24} />
                     <YAxis allowDecimals={false} tick={AXIS_TICK} axisLine={false} tickLine={false} />
-                    <Tooltip {...tooltipStyle} labelFormatter={(d) => fmtDay(String(d))} />
+                    <Tooltip
+                      {...tooltipStyle}
+                      labelFormatter={(d) =>
+                        `${fmtDay(String(d))}${liveSince && String(d) < liveSince ? ' (reconstructed, minimum)' : ''}`
+                      }
+                    />
                     <Legend iconType="plainline" wrapperStyle={{ fontSize: 12 }} />
+                    {hasReconstructed && trackedSeries.some((d) => d.day === liveSince) && (
+                      <ReferenceLine
+                        x={liveSince!}
+                        stroke="#9ca3af"
+                        strokeDasharray="4 4"
+                        label={{ value: 'Live tracking', position: 'insideTopLeft', fill: '#6b7280', fontSize: 11 }}
+                      />
+                    )}
                     <Line type="monotone" dataKey="dau" name="Daily active" stroke={SERIES_1} strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: '#fff' }} />
                     <Line type="monotone" dataKey="wau" name="Weekly active (rolling 7 days)" stroke={SERIES_2} strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: '#fff' }} />
                   </LineChart>
