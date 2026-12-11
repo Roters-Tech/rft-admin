@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Megaphone, RefreshCw, Search, ShieldCheck, Trash2, X } from 'lucide-react';
-import { PageHeader } from '@/components/ui/PageHeader';
+import { Megaphone, Search, ShieldCheck, Trash2, X } from 'lucide-react';
 import { Panel } from '@/components/ui/Panel';
 import { adminApiRequest } from '@/lib/apiClient';
 import { useAuth } from '@/hooks/useAuth';
@@ -11,6 +10,8 @@ import { useToast } from '@/components/providers/ToastProvider';
 type Props = {
   /** Super admins can pick any university; school admins are locked to their own. */
   canChooseSchool?: boolean;
+  /** Selected university filter (super admin); ignored for school admins. */
+  schoolId?: string;
 };
 
 type CampusRep = {
@@ -28,12 +29,10 @@ type CampusRep = {
   appointedBy?: { fullName: string } | null;
 };
 
-export function CampusRepsManager({ canChooseSchool = false }: Props) {
+export function CampusRepsManager({ canChooseSchool = false, schoolId = '' }: Props) {
   const { user } = useAuth();
   const { showToast } = useToast();
 
-  const [schools, setSchools] = useState<any[]>([]);
-  const [schoolId, setSchoolId] = useState('');
   const [reps, setReps] = useState<CampusRep[]>([]);
   const [loadingReps, setLoadingReps] = useState(true);
 
@@ -46,13 +45,6 @@ export function CampusRepsManager({ canChooseSchool = false }: Props) {
   const [busy, setBusy] = useState(false);
 
   const effectiveSchoolId = canChooseSchool ? schoolId : user?.schoolId || '';
-
-  useEffect(() => {
-    if (!canChooseSchool) return;
-    adminApiRequest('/schools/public')
-      .then((data) => Array.isArray(data) && setSchools(data))
-      .catch(() => {});
-  }, [canChooseSchool]);
 
   const loadReps = async () => {
     setLoadingReps(true);
@@ -133,38 +125,10 @@ export function CampusRepsManager({ canChooseSchool = false }: Props) {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Campus Reps"
-        subtitle="Campus reps post university-wide updates that appear in every student's Direct Feed. Class reps post to their own department and level in the Department tab."
-        actions={
-          <button
-            onClick={loadReps}
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-xs font-semibold text-brand-navy hover:bg-surface"
-          >
-            <RefreshCw className="h-3.5 w-3.5" /> Refresh
-          </button>
-        }
-      />
-
-      {canChooseSchool && (
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="text-xs font-semibold uppercase tracking-[0.15em] text-text-secondary">University</label>
-          <select
-            value={schoolId}
-            onChange={(e) => setSchoolId(e.target.value)}
-            className="h-10 min-w-[260px] rounded-xl border border-gray-200 bg-white px-3 text-sm"
-          >
-            <option value="">All universities</option>
-            {schools.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-
-      <Panel title="Appoint a campus rep" subtitle="Search students by name, email or matric number.">
+      <Panel
+        title="Appoint a campus rep"
+        subtitle="Campus reps post university-wide updates to every student's Direct Feed."
+      >
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
           <input
