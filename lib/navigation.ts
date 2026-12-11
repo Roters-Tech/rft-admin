@@ -19,6 +19,7 @@ import {
   Users,
   UserRoundCog,
   MessageSquare,
+  ShieldCheck,
 } from 'lucide-react';
 import { NavItem, Role } from '@/types';
 
@@ -30,6 +31,7 @@ export const dashboardNav: Record<Role, NavItem[]> = {
     { label: 'SUBSCRIPTIONS', href: '/dashboard/super/fees', icon: CreditCard },
     { label: 'USER ROLES', href: '/dashboard/super/roles', icon: UserRoundCog },
     { label: 'ANNOUNCEMENTS', href: '/dashboard/super/announcements', icon: Megaphone },
+    { label: 'CAMPUS REPS', href: '/dashboard/super/campus-reps', icon: ShieldCheck },
     { label: 'ANONYMOUS MESSAGES', href: '/dashboard/super/messages', icon: MessageSquare },
     { label: 'GLOBAL ANALYTICS', href: '/dashboard/super/analytics', icon: LineChart },
   ],
@@ -40,6 +42,7 @@ export const dashboardNav: Record<Role, NavItem[]> = {
     { label: 'LECTURERS', href: '/dashboard/school/lecturers', icon: GraduationCap },
     { label: 'STUDENTS', href: '/dashboard/school/students', icon: Users },
     { label: 'ANNOUNCEMENTS', href: '/dashboard/school/announcements', icon: Megaphone },
+    { label: 'CAMPUS REPS', href: '/dashboard/school/campus-reps', icon: ShieldCheck },
     // { label: 'ANONYMOUS MESSAGES', href: '/dashboard/school/messages', icon: MessageSquare }, // Temporarily disabled
     { label: 'CONTENT', href: '/dashboard/school/content', icon: FileText },
     { label: 'BILLING & SUB', href: '/dashboard/school/billing', icon: CreditCard },
